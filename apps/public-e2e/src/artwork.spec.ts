@@ -440,17 +440,20 @@ test.describe('link previews', () => {
   test('previews use the public address the proxy names, as on App Hosting', async ({
     request,
   }) => {
-    // Unlike the address the server is reached on, which has a port.
+    const site = 'public--tigy-165cc.europe-west4.hosted.app';
     const headers = {
-      'X-Forwarded-Host': 'localhost',
+      Host: 'public-418667371179.europe-west4.run.app',
+      'X-Forwarded-Host': site,
       'X-Forwarded-Proto': 'https',
     };
     for (const [path, image] of [
       ['/', '/avatars/tigy.webp'],
       ['/i/hey-pookie', '/img/hey-pookie/full.webp'],
     ]) {
-      const html = await (await request.get(path, { headers })).text();
-      expect(meta(html, 'og:image'), path).toBe(`https://localhost${image}`);
+      const response = await request.get(path, { headers });
+      expect(response.status(), path).toBe(200);
+      const html = await response.text();
+      expect(meta(html, 'og:image'), path).toBe(`https://${site}${image}`);
     }
   });
 

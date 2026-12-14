@@ -19,7 +19,8 @@ const browserDistFolder = resolve(serverDistFolder, '../browser');
 const app = express();
 // Behind App Hosting the request arrives over HTTP at the Cloud Run host, so
 // only the proxy's forwarded headers name the public address. The proxy
-// overwrites them, and Angular still checks the host against allowedHosts.
+// overwrites them, and Angular checks both hosts against allowedHosts, so that
+// list names the Cloud Run hosts too: App Hosting doesn't always provide them.
 const angularApp = new AngularNodeAppEngine({
   trustProxyHeaders: ['x-forwarded-host', 'x-forwarded-proto'],
 });

@@ -28,7 +28,12 @@
         "externalDependencies": ["firebase-admin"],
         "outputMode": "server",
         "security": {
-          "allowedHosts": ["localhost", "*.hosted.app"]
+          "allowedHosts": [
+            "localhost",
+            "*.hosted.app",
+            "public-418667371179.europe-west4.run.app",
+            "public-bihthaxeta-ez.a.run.app"
+          ]
         }
       },
       "configurations": {

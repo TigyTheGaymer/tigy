@@ -3,8 +3,9 @@ import { artworkPath } from '../app/shared/urls';
 import { CDN_CACHE_CONTROL } from './cache-control';
 import type { SummaryCache } from './summary-cache';
 
-// The hosts Angular accepts too: keep in sync with `security.allowedHosts`
+// The public hosts Angular accepts too: keep in sync with `security.allowedHosts`
 // in project.json, so a forged forwarded host never reaches a cached response.
+// That list also names the Cloud Run hosts, which are never public addresses.
 const ALLOWED_HOSTS = [
   /^localhost$/,
   /^[a-z0-9-]+(\.[a-z0-9-]+)*\.hosted\.app$/,
