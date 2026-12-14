@@ -81,6 +81,14 @@ h1 app-mark {
   font-weight: 700;
 }
 
+.waiting .actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  font-weight: 700;
+}
+
 .sentinel {
   display: grid;
   place-items: center;

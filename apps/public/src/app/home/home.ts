@@ -64,12 +64,14 @@ export class HomePage {
   readonly artist = input<QueryParam>();
   readonly tag = input<QueryParam>();
   readonly year = input<QueryParam>();
+  readonly rating = input<QueryParam>();
   readonly sort = input<QueryParam>();
 
   private readonly catalog = inject(CatalogService);
   private readonly router = inject(Router);
   private readonly place = inject(GalleryPlaceService);
-  private readonly isNsfwShown = inject(NsfwSwitchService).isOn;
+  private readonly nsfwSwitch = inject(NsfwSwitchService);
+  private readonly isNsfwShown = this.nsfwSwitch.isOn;
 
   protected readonly query = computed(
     () =>
@@ -78,6 +80,7 @@ export class HomePage {
         artist: this.artist(),
         tag: this.tag(),
         year: this.year(),
+        rating: this.rating(),
         sort: this.sort(),
       }),
     { equal: isSameQuery },
@@ -110,7 +113,23 @@ export class HomePage {
       : undefined;
   });
 
-  protected readonly tiles = computed(() => this.pages.rows().map(toTile));
+  /** Empties the gallery at once, while the NSFW pieces' page is still the one loaded. */
+  protected readonly isWaitingForSwitch = computed(
+    () => this.query().isNsfwOnly && !this.isNsfwShown(),
+  );
+  protected readonly tiles = computed(() =>
+    this.isWaitingForSwitch() ? [] : this.pages.rows().map(toTile),
+  );
+  /** An empty page still held says nothing about the one on its way. */
+  protected readonly isLoadingEmpty = computed(
+    () =>
+      !this.tiles().length &&
+      !this.isWaitingForSwitch() &&
+      this.pages.isLoadingFirst(),
+  );
+  protected readonly emptyPage = computed(() =>
+    this.isLoadingEmpty() ? undefined : this.pages.first(),
+  );
   private readonly hasHeaderFailed = computed(
     () => this.homeResource.error() !== undefined && !this.home(),
   );
@@ -141,12 +160,22 @@ export class HomePage {
       sort: this.query().sort === 'newest' ? 'oldest' : 'newest',
     }),
   );
+  protected readonly canPickNsfwOnly = computed(
+    () => this.isNsfwShown() && !!this.pages.first()?.choices?.nsfwCount,
+  );
+  protected readonly otherNsfwOnlyParams = computed(() =>
+    galleryQueryToParams({
+      ...this.query(),
+      isNsfwOnly: !this.query().isNsfwOnly,
+    }),
+  );
   protected readonly cleared = computed(() =>
     galleryQueryToParams({ ...UNFILTERED_QUERY, sort: this.query().sort }),
   );
 
   /** Year marks in gallery order. */
   protected readonly years = computed(() => {
+    if (this.isWaitingForSwitch()) return [];
     const years = this.pages.first()?.years ?? [];
     return this.query().sort === 'oldest' ? [...years].reverse() : years;
   });
@@ -214,6 +243,10 @@ export class HomePage {
       }
       this.bringTargetIntoView();
     });
+  }
+
+  protected showNsfw(): void {
+    this.nsfwSwitch.set(true);
   }
 
   protected travel(index: number): void {

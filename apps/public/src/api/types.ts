@@ -21,6 +21,7 @@ export interface GalleryChoices {
   artists: PickerPerson[];
   tags: Choice[];
   years: YearMark[];
+  nsfwCount: number;
 }
 
 /** A person offered in a filter picker, with how many visible pieces credit them. */

@@ -29,7 +29,7 @@ One character's own home, not a feed: every piece is shown with full credit to i
 - Visitors usually land on the home page or directly on one artwork's page (`/i/{id}`) from a social post.
 - Artwork ranges from transparent sticker-style pieces (square) to tall comics with text and wide, detailed reference sheets; some pieces are animated.
 - Pieces can show several characters and can be collaborations of several artists. Artists and characters are both people: one person can be credited as an artist, as a character, or both, and characters have no separate owner.
-- Some art is NSFW. It stays out of the gallery by default, behind a visitor-side "show NSFW" switch; a direct link to it asks for confirmation first; and it is never indexed by search engines. A shared artwork link previews the piece's title and image by default, NSFW included; the "safe" link shows only a generic site card.
+- Some art is NSFW. It stays out of the gallery by default, behind a visitor-side "show NSFW" switch; with the switch on, visitors can filter for NSFW pieces only; a direct link to it asks for confirmation first; and it is never indexed by search engines. A shared artwork link previews the piece's title and image by default, NSFW included; the "safe" link shows only a generic site card.
 
 ## Capabilities and Constraints
 

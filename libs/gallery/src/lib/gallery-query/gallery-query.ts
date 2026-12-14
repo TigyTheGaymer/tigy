@@ -11,6 +11,8 @@ export interface GalleryQuery {
   artistIds: readonly string[];
   tags: readonly string[];
   years: readonly number[];
+  /** Never reveals NSFW rows by itself: they must also be allowed in. */
+  isNsfwOnly: boolean;
   sort: GallerySort;
 }
 
@@ -32,6 +34,7 @@ export const UNFILTERED_QUERY: Readonly<GalleryQuery> = Object.freeze({
   artistIds: Object.freeze([]),
   tags: Object.freeze([]),
   years: Object.freeze([]),
+  isNsfwOnly: false,
   sort: 'newest',
 });
 
@@ -62,7 +65,8 @@ export function matchesQuery(row: GalleryRow, query: GalleryQuery): boolean {
     query.characterIds.every((id) => row.characterIds.includes(id)) &&
     query.artistIds.every((id) => row.artistIds.includes(id)) &&
     query.tags.every((tag) => row.tags.includes(tag)) &&
-    (!query.years.length || query.years.includes(yearOf(row)))
+    (!query.years.length || query.years.includes(yearOf(row))) &&
+    (!query.isNsfwOnly || row.nsfw)
   );
 }
 

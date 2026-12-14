@@ -20,16 +20,17 @@ function toSearch(params: Record<string, string | string[]>): string {
   return search.toString();
 }
 
-/** Every combination of the five parts of a query. */
+/** Every combination of the six parts of a query. */
 function everyCombination(): GalleryQuery[] {
   const result: GalleryQuery[] = [];
-  for (let mask = 0; mask < 32; mask++) {
+  for (let mask = 0; mask < 64; mask++) {
     const q = query();
     if (mask & 1) q.characterIds = ['tigy', 'Pookie_2'];
     if (mask & 2) q.artistIds = ['k3xQ9a-b'];
     if (mask & 4) q.tags = ['reference sheet', 'r&d / 50%'];
     if (mask & 8) q.years = [2025, 2019];
     if (mask & 16) q.sort = 'oldest';
+    if (mask & 32) q.isNsfwOnly = true;
     result.push(q);
   }
   return result;
@@ -59,6 +60,7 @@ describe('gallery parameters', () => {
       artistIds: ['ann'],
       tags: ['chibi'],
       years: [2025],
+      isNsfwOnly: true,
       sort: 'oldest',
     });
     expect(galleryQueryToParams(q)).toEqual({
@@ -66,6 +68,7 @@ describe('gallery parameters', () => {
       artist: ['ann'],
       tag: ['chibi'],
       year: ['2025'],
+      rating: 'nsfw',
       sort: 'oldest',
     });
   });
@@ -87,13 +90,14 @@ describe('gallery parameters', () => {
 
   it('falls back to the unfiltered, newest-first gallery for unknown or malformed parameters', () => {
     const malformed = new URLSearchParams(
-      'utm_source=bsky&page=3&character=a/b&artist=&tag=%20&year=25&year=twenty&sort=random',
+      'utm_source=bsky&page=3&character=a/b&artist=&tag=%20&year=25&year=twenty&rating=sfw&sort=random',
     );
     expect(galleryQueryFromParams(malformed)).toEqual(UNFILTERED_QUERY);
     expect(
       galleryQueryFromParams({
         character: { nested: 'x' },
         year: ['abc'],
+        rating: 'NSFW',
         sort: 'OLDEST',
       }),
     ).toEqual(UNFILTERED_QUERY);

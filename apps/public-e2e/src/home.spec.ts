@@ -271,9 +271,9 @@ test.describe('filters', () => {
       'aria-label',
       'Year, 2 selected',
     );
-    await expect(
-      picker.getByRole('link', { name: /, selected$/ }),
-    ).toHaveCount(2);
+    await expect(picker.getByRole('link', { name: /, selected$/ })).toHaveCount(
+      2,
+    );
   });
 
   test('Choices with a filter active: the pickers offer only what the matching pieces carry', async ({
@@ -343,8 +343,11 @@ test.describe('filters', () => {
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(
-      '/?character=tigy&character=placeholder-character&artist=placeholder-artist&tag=comic&tag=couple&year=2026&sort=oldest',
+      '/?character=tigy&character=placeholder-character&artist=placeholder-artist&tag=comic&tag=couple&year=2026&rating=nsfw&sort=oldest',
     );
+    await expect(
+      page.getByRole('link', { name: 'NSFW only, selected' }),
+    ).toBeVisible();
     await expect(page.locator('.pickers .chip')).toHaveText([
       /Characters\s*· 2/,
       /Artists\s*· 1/,
@@ -361,6 +364,31 @@ test.describe('filters', () => {
     await expect(tiles(page)).toHaveCount(6);
     await expect(page.locator('.pickers .chip.is-active')).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Clear all' })).toHaveCount(0);
+  });
+
+  test('Nothing matches: the first HTML says so and it stays while the page starts up', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const missing = () =>
+        !document.querySelector('.gallery .empty') &&
+        !!document.querySelector('.sentinel');
+      new MutationObserver(() => {
+        if (missing()) document.documentElement.dataset['flickered'] = '1';
+      }).observe(document, { subtree: true, childList: true });
+    });
+    const response = await page.goto('/?tag=nothing');
+    expect(await response?.text()).toContain('Nothing matches these filters.');
+    // Interactive, so hydration is over.
+    await page.getByRole('button', { name: 'Tags' }).click();
+    await expect(page.getByRole('dialog', { name: 'Tags' })).toBeVisible();
+    await expect(
+      page.getByText('Nothing matches these filters.'),
+    ).toBeVisible();
+    await expect(page.locator('html')).not.toHaveAttribute(
+      'data-flickered',
+      '1',
+    );
   });
 
   test('offers newest and oldest first', async ({ page }) => {

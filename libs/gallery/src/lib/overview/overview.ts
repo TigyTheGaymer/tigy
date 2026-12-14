@@ -40,6 +40,8 @@ export interface FilterChoices {
   tags: Choice[];
   /** Newest first. */
   years: YearMark[];
+  /** How many matching pieces are NSFW; 0 when NSFW is left out. */
+  nsfwCount: number;
 }
 
 export interface Neighbours {
@@ -97,7 +99,10 @@ export function filterChoices(
         includeNsfw,
       )
     : matching;
-  return { characters, artists, tags, years };
+  const nsfwCount = includeNsfw
+    ? rows.filter((row) => row.nsfw && matchesQuery(row, query)).length
+    : 0;
+  return { characters, artists, tags, years, nsfwCount };
 }
 
 /**

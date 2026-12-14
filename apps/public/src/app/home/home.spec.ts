@@ -12,6 +12,9 @@ import {
 } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { appRoutes } from '../app.routes';
+import type { GalleryResponse } from '../../api/types';
+import { AgeCheckService } from '../nsfw/age-check.service';
+import { NsfwSwitchService } from '../nsfw/nsfw-switch.service';
 import { galleryPage, HOME, requested, row, rows, settled } from '../testing';
 
 /** Stands in for the browser's IntersectionObserver, which jsdom lacks. */
@@ -236,6 +239,7 @@ describe('HomePage', () => {
         artists: [],
         tags: [{ value: 'comic', count: 2 }],
         years: [],
+        nsfwCount: 0,
       },
     });
     await settled();
@@ -303,6 +307,173 @@ describe('HomePage', () => {
       'Tags · 1',
       'Year · 1',
     ]);
+  });
+
+  describe('NSFW only', () => {
+    const chip = () =>
+      page().querySelector<HTMLAnchorElement>('.chip.nsfw-only');
+    const nsfwRows = rows(2).map((r) => ({ ...r, nsfw: true }));
+    const withCount = (
+      gallery: GalleryResponse,
+      nsfwCount: number,
+    ): GalleryResponse => ({
+      ...gallery,
+      choices: { characters: [], artists: [], tags: [], years: [], nsfwCount },
+    });
+
+    /** Opens the page with the age check passed and the switch stored on, up to its gallery request. */
+    async function openSwitchedOn(url: string, request: string) {
+      localStorage.setItem('tigy.nsfw', '1');
+      localStorage.setItem('tigy.nsfw.age', '1');
+      await open(url);
+      const gallery = await requested(http, request);
+      (await requested(http, '/api/home?nsfw=1')).flush(HOME);
+      // The switch-off requests from before the stored switch applied.
+      http.match(() => true);
+      return gallery;
+    }
+
+    /** Opens the page with the switch off, where the filter finds nothing. */
+    async function openSwitchedOff(): Promise<void> {
+      await open('/?tag=comic&rating=nsfw&sort=oldest');
+      (await requested(http, '/api/home')).flush(HOME);
+      (
+        await requested(http, '/api/gallery?tag=comic&rating=nsfw&sort=oldest')
+      ).flush(withCount(galleryPage([], false, 30), 0));
+      await settled();
+    }
+
+    it('Picking NSFW only: the chip adds the filter to the others', async () => {
+      const gallery = await openSwitchedOn(
+        '/?tag=comic&sort=oldest',
+        '/api/gallery?tag=comic&sort=oldest&nsfw=1',
+      );
+      gallery.flush(withCount(galleryPage(rows(3), false), 2));
+      await settled();
+
+      expect(chip()?.textContent?.trim()).toBe('NSFW only');
+      expect(chip()?.hasAttribute('aria-label')).toBe(false);
+      expect(chip()?.classList).not.toContain('is-active');
+      expect(chip()?.getAttribute('href')).toBe(
+        '/?tag=comic&rating=nsfw&sort=oldest',
+      );
+    });
+
+    it('Removing the filter: the active chip is named as selected and leads back, and "Clear all" shows', async () => {
+      const gallery = await openSwitchedOn(
+        '/?rating=nsfw',
+        '/api/gallery?rating=nsfw&nsfw=1',
+      );
+      gallery.flush(withCount(galleryPage(nsfwRows, false), 2));
+      await settled();
+
+      expect(tiles()).toHaveLength(2);
+      expect(chip()?.getAttribute('aria-label')).toBe('NSFW only, selected');
+      expect(chip()?.classList).toContain('is-active');
+      expect(chip()?.getAttribute('href')).toBe('/');
+      expect(page().querySelector('.chip.clear')?.getAttribute('href')).toBe(
+        '/',
+      );
+    });
+
+    it('No NSFW piece matches: there is no chip', async () => {
+      const gallery = await openSwitchedOn('/', '/api/gallery?nsfw=1');
+      gallery.flush(withCount(galleryPage(rows(3), false), 0));
+      await settled();
+      expect(tiles()).toHaveLength(3);
+      expect(chip()).toBeNull();
+    });
+
+    it('Switch off: there is no chip, not even before the switch-off page arrives', async () => {
+      const gallery = await openSwitchedOn('/', '/api/gallery?nsfw=1');
+      gallery.flush(withCount(galleryPage(rows(3), false), 2));
+      await settled();
+      expect(chip()).not.toBeNull();
+
+      TestBed.inject(NsfwSwitchService).set(false);
+      await settled();
+      expect(chip()).toBeNull();
+      (await requested(http, '/api/home')).flush(HOME);
+      (await requested(http, '/api/gallery')).flush(
+        withCount(galleryPage(rows(3), false), 0),
+      );
+    });
+
+    it('Shared link with the switch off: says what the filter shows and offers both ways on', async () => {
+      await openSwitchedOff();
+
+      expect(text('.waiting .empty')).toBe(
+        'This filter shows NSFW art, which is hidden right now.',
+      );
+      expect(page().textContent).not.toContain('Nothing matches');
+      expect(text('.waiting button')).toBe('Show NSFW');
+      const clear = page().querySelector('.waiting a')!;
+      expect(clear.textContent).toBe('Clear the filters');
+      expect(clear.getAttribute('href')).toBe('/?sort=oldest');
+      expect(chip()?.getAttribute('aria-label')).toBe('NSFW only, selected');
+    });
+
+    it('Showing NSFW from the message: asks for the age check, then loads without saying nothing matches', async () => {
+      await openSwitchedOff();
+      const ageCheck = TestBed.inject(AgeCheckService);
+      page().querySelector<HTMLButtonElement>('.waiting button')!.click();
+      await settled();
+      expect(ageCheck.isPending()).toBe(true);
+      expect(page().querySelector('.waiting')).not.toBeNull();
+
+      ageCheck.pass();
+      (await requested(http, '/api/home?nsfw=1')).flush(HOME);
+      const gallery = await requested(
+        http,
+        '/api/gallery?tag=comic&rating=nsfw&sort=oldest&nsfw=1',
+      );
+      await settled();
+      expect(page().querySelector('.waiting')).toBeNull();
+      expect(page().querySelector('.empty')).toBeNull();
+      expect(text('.sentinel .visually-hidden')).toBe('Loading art');
+
+      gallery.flush(withCount(galleryPage(nsfwRows, false), 2));
+      await settled();
+      expect(tiles()).toHaveLength(2);
+      expect(text('.end')).toBe("That's every piece.");
+    });
+
+    it('says nothing matches once the NSFW page arrives empty', async () => {
+      const gallery = await openSwitchedOn(
+        '/?tag=none&rating=nsfw',
+        '/api/gallery?tag=none&rating=nsfw&nsfw=1',
+      );
+      await settled();
+      expect(page().querySelector('.empty')).toBeNull();
+      gallery.flush(withCount(galleryPage([], false, 30), 0));
+      await settled();
+      expect(text('.empty')).toContain('Nothing matches these filters.');
+    });
+
+    it('Turning the switch off while filtering: the pieces and the timeline go before the new page arrives', async () => {
+      const gallery = await openSwitchedOn(
+        '/?rating=nsfw',
+        '/api/gallery?rating=nsfw&nsfw=1',
+      );
+      gallery.flush({
+        ...withCount(galleryPage(nsfwRows, false), 2),
+        years: [{ year: 2026, count: 2 }],
+      });
+      await settled();
+      expect(tiles()).toHaveLength(2);
+      expect(page().querySelector('app-tail-timeline')).not.toBeNull();
+
+      TestBed.inject(NsfwSwitchService).set(false);
+      const reload = await requested(http, '/api/gallery?rating=nsfw');
+      await settled();
+      expect(tiles()).toEqual([]);
+      expect(page().querySelector('app-tail-timeline')).toBeNull();
+      expect(page().querySelector('.waiting')).not.toBeNull();
+      expect(TestBed.inject(Router).url).toBe('/?rating=nsfw');
+
+      (await requested(http, '/api/home')).flush(HOME);
+      reload.flush(withCount(galleryPage([], false, 30), 0));
+    });
   });
 
   it('remembers its address in this tab for the link back', async () => {

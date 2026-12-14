@@ -32,6 +32,11 @@
   display: contents;
 }
 
-.chip.clear {
+.chip.clear,
+.chip.nsfw-only {
   padding-inline: 10px 14px;
+}
+
+.chip.nsfw-only.is-active {
+  border-color: var(--ink);
 }

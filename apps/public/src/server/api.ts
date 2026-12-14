@@ -179,14 +179,14 @@ async function choices(
   includeNsfw: boolean,
   matching: GalleryOverview,
 ): Promise<GalleryChoices> {
-  const { characters, artists, tags, years } = filterChoices(
+  const { characters, artists, ...rest } = filterChoices(
     rows,
     query,
     includeNsfw,
     matching,
   );
   const pick = await pickPeople(catalog);
-  return { characters: pick(characters), artists: pick(artists), tags, years };
+  return { characters: pick(characters), artists: pick(artists), ...rest };
 }
 
 /** Leaves out IDs missing from meta/people. */

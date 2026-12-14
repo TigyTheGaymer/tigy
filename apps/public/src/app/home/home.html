@@ -35,13 +35,28 @@
       [clearedParams]="cleared()"
       [otherSortParams]="otherSortParams()"
       [choices]="choices()"
+      [isNsfwOnly]="query().isNsfwOnly"
+      [canPickNsfwOnly]="canPickNsfwOnly()"
+      [otherNsfwOnlyParams]="otherNsfwOnlyParams()"
       [isLoading]="pages.isLoadingFirst()"
     />
 
     <div class="container gallery">
       @if (tiles().length) {
         <app-tiles [tiles]="tiles()" />
-      } @else if (pages.first(); as page) {
+      } @else if (isWaitingForSwitch()) {
+        <div class="waiting">
+          <p class="empty">
+            This filter shows NSFW art, which is hidden right now.
+          </p>
+          <div class="actions">
+            <button type="button" class="pad dark" (click)="showNsfw()">
+              <app-paw />Show NSFW
+            </button>
+            <a routerLink="/" [queryParams]="cleared()">Clear the filters</a>
+          </div>
+        </div>
+      } @else if (emptyPage(); as page) {
         @if (!page.overview.count) {
           <p class="empty">No art yet.</p>
         } @else {
@@ -55,11 +70,13 @@
       }
 
       <div #sentinel class="sentinel" role="status">
-        @if (pages.isLoadingMore()) {
+        @if (pages.isLoadingMore() || isLoadingEmpty()) {
           <span class="walk" aria-hidden="true"
             ><app-paw /><app-paw /><app-paw /><app-paw
           /></span>
-          <span class="visually-hidden">Loading more art</span>
+          <span class="visually-hidden">{{
+            isLoadingEmpty() ? 'Loading art' : 'Loading more art'
+          }}</span>
         } @else if (pages.hasLoadMoreFailed()) {
           <p class="error">Could not load more pieces.</p>
           <button type="button" class="pad light" (click)="pages.loadMore()">

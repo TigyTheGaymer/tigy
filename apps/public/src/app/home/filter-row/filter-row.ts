@@ -1,7 +1,12 @@
 import { Component, computed, input } from '@angular/core';
 import { RouterLink, type Params } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideArrowDownUp, lucideX } from '@ng-icons/lucide';
+import {
+  lucideArrowDownUp,
+  lucideSquare,
+  lucideSquareCheckBig,
+  lucideX,
+} from '@ng-icons/lucide';
 import type { GallerySort } from '@tigy/gallery';
 import { FilterPicker } from './filter-picker/filter-picker';
 import type { PickerChoices, PickerKind } from './picker-choices';
@@ -31,7 +36,14 @@ const PICKERS: readonly {
 @Component({
   selector: 'app-filter-row',
   imports: [RouterLink, NgIcon, FilterPicker],
-  providers: [provideIcons({ lucideArrowDownUp, lucideX })],
+  providers: [
+    provideIcons({
+      lucideArrowDownUp,
+      lucideSquare,
+      lucideSquareCheckBig,
+      lucideX,
+    }),
+  ],
   templateUrl: './filter-row.html',
   styleUrl: './filter-row.css',
 })
@@ -40,6 +52,9 @@ export class FilterRow {
   readonly otherSortParams = input.required<Params>();
   readonly clearedParams = input.required<Params>();
   readonly choices = input.required<PickerChoices>();
+  readonly isNsfwOnly = input(false);
+  readonly canPickNsfwOnly = input(false);
+  readonly otherNsfwOnlyParams = input.required<Params>();
   readonly isLoading = input(false);
 
   protected readonly pickers = computed(() =>
@@ -50,8 +65,10 @@ export class FilterRow {
       return { ...picker, active: count ? String(count) : null };
     }),
   );
-  protected readonly hasFilters = computed(() =>
-    this.pickers().some((picker) => picker.active !== null),
+  protected readonly hasFilters = computed(
+    () =>
+      this.isNsfwOnly() ||
+      this.pickers().some((picker) => picker.active !== null),
   );
   protected readonly sortName = computed(() => SORT_NAMES[this.sort()]);
   protected readonly otherSortName = computed(

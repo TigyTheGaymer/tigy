@@ -13,6 +13,19 @@
         />
       }
     </span>
+    @if (isNsfwOnly() || canPickNsfwOnly()) {
+      <a
+        class="chip nsfw-only"
+        [class.is-active]="isNsfwOnly()"
+        routerLink="/"
+        [queryParams]="otherNsfwOnlyParams()"
+        [attr.aria-label]="isNsfwOnly() ? 'NSFW only, selected' : null"
+        ><ng-icon
+          [name]="isNsfwOnly() ? 'lucideSquareCheckBig' : 'lucideSquare'"
+          class="icon"
+        />NSFW only</a
+      >
+    }
     <a
       class="chip sort"
       routerLink="/"

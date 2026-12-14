@@ -54,6 +54,19 @@ describe('CatalogService', () => {
     request.flush({ rows: [], hasMore: false });
   });
 
+  it('asks for NSFW only next to the NSFW flag', () => {
+    create(() =>
+      catalog.gallery(() => ({
+        query: { ...UNFILTERED_QUERY, isNsfwOnly: true },
+        includeNsfw: true,
+      })),
+    );
+    const request = http.expectOne((req) => req.url === '/api/gallery');
+    expect(request.request.params.get('rating')).toBe('nsfw');
+    expect(request.request.params.get('nsfw')).toBe('1');
+    request.flush({ rows: [], hasMore: false });
+  });
+
   it('asks for the next page after a piece, with the NSFW flag when the switch is on', () => {
     create(() =>
       catalog.gallery(() => ({

@@ -277,8 +277,9 @@ Only a few things are fully round, because Tigy is: the avatar (Tigy's face) and
 
 ### Chips
 
-- **Filter row:** sticks under the top bar. It shows the four pickers, the sort chip ("Newest first" / "Oldest first", which flips the order), then "Clear all" while any filter is active. It never grows with the number of filters: a picker counts its own ("Characters · 2", "Year · 1") and takes the ink outline, and the names are inside the picker.
+- **Filter row:** sticks under the top bar. It shows the four pickers, "NSFW only" (see below), the sort chip ("Newest first" / "Oldest first", which flips the order), then "Clear all" while any filter is active. It never grows with the number of filters: a picker counts its own ("Characters · 2", "Year · 1") and takes the ink outline, and the names are inside the picker.
 - **Filter pickers:** light cream, 2px soft ink outline, 8px corners, icon + label + chevron (Characters, Artists, Tags, Year), lifted while open. Each opens its choices as a 320px dropdown under the chip (8px corners, panel fill, ink outline), or as a sheet along the bottom edge on phones (16px top corners, a dimmed page behind). A choice shows a check box, the person's round dot for characters and artists, the name and its piece count; pressing it applies it at once and the picker stays open. Characters, Artists and Tags have a search field at the top. Only choices that still match the active filters are offered. While the picker is open nothing in it moves: a choice that stops matching stays in place, greyed out with 0, until the picker is opened again.
+- **NSFW only:** a chip with an empty check box, ticked and with the ink outline while active. It is offered while the NSFW switch is on and an NSFW piece matches the other filters. With the filter active and the switch off, the gallery shows one line of bold text with "Show NSFW" (dark button) and "Clear the filters" (link), straight on the page.
 - **Tags:** light fur fill, 6px corners, "#tag" text.
 - **Badges:** "NSFW" (pink) at the top-left of a tile, 6px corners. There is no GIF badge.
 

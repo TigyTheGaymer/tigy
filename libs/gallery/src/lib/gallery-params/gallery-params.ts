@@ -13,7 +13,7 @@ const YEAR = /^\d{4}$/;
 
 /**
  * The gallery address's parameters: `character` and `artist` carry person IDs, `tag` the tag itself and
- * `year` the year, each repeated for several; and `sort=oldest`. The defaults are left out.
+ * `year` the year, each repeated for several; `rating=nsfw`; and `sort=oldest`. The defaults are left out.
  * Hand the result to the router's `queryParams` or `HttpClient`'s `params`, which encode it.
  */
 export function galleryQueryToParams(
@@ -25,6 +25,8 @@ export function galleryQueryToParams(
   if (query.tags.length) params['tag'] = [...query.tags];
   // Newest first, so the order years were ticked in never makes another address.
   if (query.years.length) params['year'] = newestFirst(query.years).map(String);
+  // Not `nsfw`, which asks the data endpoint to include NSFW rows.
+  if (query.isNsfwOnly) params['rating'] = 'nsfw';
   if (query.sort !== 'newest') params['sort'] = query.sort;
   return params;
 }
@@ -47,6 +49,7 @@ export function galleryQueryFromParams(params: ParamsInput): GalleryQuery {
         Number,
       ),
     ),
+    isNsfwOnly: values(params, 'rating')[0] === 'nsfw',
     sort:
       values(params, 'sort')[0] === 'oldest' ? 'oldest' : UNFILTERED_QUERY.sort,
   };

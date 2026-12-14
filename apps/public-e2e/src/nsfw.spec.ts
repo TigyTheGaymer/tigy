@@ -70,6 +70,101 @@ test('Switch already on: the SFW gallery shows at once and is replaced by the NS
   await expect(toggle(page)).toBeChecked();
 });
 
+test.describe('the NSFW only filter', () => {
+  const chip = (page: Page) => page.getByRole('link', { name: /^NSFW only/ });
+  const message = (page: Page) => page.getByText('This filter shows NSFW art');
+  const switchedOn = async (page: Page) => {
+    await passedAgeCheck(page);
+    await page.addInitScript(() => localStorage.setItem('tigy.nsfw', '1'));
+  };
+
+  test('Picking and removing it: combines with a tag, and is offered only with the switch on', async ({
+    page,
+  }) => {
+    await page.goto('/?tag=comic');
+    await expect(tiles(page)).toHaveCount(1);
+    await expect(chip(page)).toHaveCount(0);
+
+    await toggle(page).click();
+    await enterBirthday(page, ADULT);
+    await expect(tiles(page)).toHaveCount(2);
+    await chip(page).click();
+    await expect(page).toHaveURL(/\/\?tag=comic&rating=nsfw$/);
+    await expect(tiles(page)).toHaveCount(1);
+    await expect(tiles(page)).toHaveAttribute('href', `/i/${NSFW}`);
+    await expect(chip(page)).toHaveAccessibleName('NSFW only, selected');
+
+    await chip(page).click();
+    await expect(page).toHaveURL(/\/\?tag=comic$/);
+    await expect(tiles(page)).toHaveCount(2);
+    await expect(chip(page)).toHaveAccessibleName('NSFW only');
+  });
+
+  test('No NSFW piece matches: the chip is not offered', async ({ page }) => {
+    await switchedOn(page);
+    await page.goto('/?tag=sticker');
+    await expect(toggle(page)).toBeChecked();
+    await expect(page.locator('.overview')).toContainText('7 pieces');
+    await expect(tiles(page)).not.toHaveCount(0);
+    await expect(chip(page)).toHaveCount(0);
+  });
+
+  test('Shared link with the switch off: names no NSFW piece, and shows them after the age check', async ({
+    page,
+  }) => {
+    const response = await page.goto('/?rating=nsfw');
+    const html = (await response?.text()) ?? '';
+    expect(html).toContain('This filter shows NSFW art');
+    expect(html).not.toContain(NSFW);
+    expect(html).not.toContain('NSFW for testing');
+    await expect(message(page)).toBeVisible();
+    await expect(tiles(page)).toHaveCount(0);
+
+    const show = page.getByRole('button', { name: 'Show NSFW' });
+    await show.click();
+    await expect(ageCheck(page)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(ageCheck(page)).toBeHidden();
+    await expect(message(page)).toBeVisible();
+
+    await show.click();
+    await enterBirthday(page, ADULT);
+    await expect(tiles(page)).toHaveCount(1);
+    await expect(tiles(page)).toHaveAttribute('href', `/i/${NSFW}`);
+    await expect(toggle(page)).toBeChecked();
+    await expect(message(page)).toHaveCount(0);
+  });
+
+  test('Shared link with the switch on: shows the pieces, and "Clear all" removes the filter', async ({
+    page,
+  }) => {
+    await switchedOn(page);
+    await page.goto('/?rating=nsfw&sort=oldest');
+    await expect(tiles(page)).toHaveCount(1);
+    await page.getByRole('link', { name: 'Clear all' }).click();
+    await expect(page).toHaveURL(/\/\?sort=oldest$/);
+    await expect(tiles(page)).toHaveCount(7);
+    await expect(chip(page)).toHaveAccessibleName('NSFW only');
+  });
+
+  test('Turning the switch off while filtering: the message replaces the pieces, and clearing shows the SFW gallery', async ({
+    page,
+  }) => {
+    await switchedOn(page);
+    await page.goto('/?rating=nsfw');
+    await expect(tiles(page)).toHaveCount(1);
+    await toggle(page).uncheck();
+    await expect(tiles(page)).toHaveCount(0);
+    await expect(message(page)).toBeVisible();
+    await expect(page).toHaveURL(/\/\?rating=nsfw$/);
+
+    await page.getByRole('link', { name: 'Clear the filters' }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(tiles(page)).toHaveCount(6);
+    await expect(toggle(page)).not.toBeChecked();
+  });
+});
+
 test.describe('the confirm screen', () => {
   test('Opening an NSFW link with the switch off: the confirm screen shows and the image is not loaded', async ({
     page,

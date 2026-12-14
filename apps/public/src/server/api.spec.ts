@@ -192,6 +192,7 @@ describe('GET /api/gallery', () => {
       artists: [{ id: 'ann', name: 'Ann', count: 30 }],
       tags: [],
       years: [{ year: 2025, count: 30 }],
+      nsfwCount: 0,
     });
     const next = await get<GalleryResponse>(
       '/api/gallery?year=2025&after=2025-01-07_p07',
@@ -252,12 +253,48 @@ describe('GET /api/gallery', () => {
     '?nsfw=true',
     '?tag=lewd',
     '?character=secret',
+    '?rating=nsfw',
     '?after=2025-01-16_p16',
   ])('never returns an NSFW row without the flag (%s)', async (query) => {
     const { body } = await get<GalleryResponse>(`/api/gallery${query}`);
     expect(JSON.stringify(body)).not.toContain('NSFW title');
     expect(body.rows.every((r) => !r.nsfw)).toBe(true);
     expect(body.overview.tags.map((c) => c.value)).not.toContain('lewd');
+  });
+
+  it('NSFW only: returns only NSFW pieces, with their years and choices', async () => {
+    const { body } = await get<GalleryResponse>(
+      '/api/gallery?rating=nsfw&nsfw=1',
+    );
+    expect(ids(body)).toEqual(['lewd']);
+    expect(body.years).toEqual([{ year: 2025, count: 1 }]);
+    expect(body.choices?.artists.map((p) => p.id)).toEqual(['nsfw-artist']);
+    expect(body.choices?.nsfwCount).toBe(1);
+    expect(body.overview.count).toBe(31);
+  });
+
+  it('NSFW only without the flag: returns nothing, and not whether any piece matches', async () => {
+    const { body } = await get<GalleryResponse>('/api/gallery?rating=nsfw');
+    expect(body).toMatchObject({
+      rows: [],
+      hasMore: false,
+      years: [],
+      choices: {
+        characters: [],
+        artists: [],
+        tags: [],
+        years: [],
+        nsfwCount: 0,
+      },
+    });
+    expect(body.overview.count).toBe(30);
+  });
+
+  it('counts the NSFW pieces matching the other filters', async () => {
+    const all = await get<GalleryResponse>('/api/gallery?nsfw=1');
+    expect(all.body.choices?.nsfwCount).toBe(1);
+    const none = await get<GalleryResponse>('/api/gallery?artist=ann&nsfw=1');
+    expect(none.body.choices?.nsfwCount).toBe(0);
   });
 
   it('applies filters to every piece', async () => {

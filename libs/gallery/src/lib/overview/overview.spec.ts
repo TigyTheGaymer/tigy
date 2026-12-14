@@ -203,4 +203,23 @@ describe('filterChoices', () => {
     expect(on.characters.map((c) => c.value)).toContain('secret');
     expect(on.years.map((y) => y.year)).toEqual([2026, 2025, 2024]);
   });
+
+  it('counts the NSFW pieces matching the other filters, whether or not NSFW only is active', () => {
+    const count = (change: Partial<GalleryQuery>, includeNsfw = true) =>
+      filterChoices(rows, query(change), includeNsfw).nsfwCount;
+    expect(count({})).toBe(1);
+    expect(count({ tags: ['comic'] })).toBe(1);
+    expect(count({ tags: ['comic'], isNsfwOnly: true })).toBe(1);
+    expect(count({ tags: ['sticker'] })).toBe(0);
+    expect(count({}, false)).toBe(0);
+  });
+
+  it('NSFW only: the choices cover only NSFW pieces', () => {
+    const choices = filterChoices(rows, query({ isNsfwOnly: true }), true);
+    expect(choices.tags).toEqual([
+      { value: 'comic', count: 1 },
+      { value: 'lewd', count: 1 },
+    ]);
+    expect(choices.years).toEqual([{ year: 2025, count: 1 }]);
+  });
 });

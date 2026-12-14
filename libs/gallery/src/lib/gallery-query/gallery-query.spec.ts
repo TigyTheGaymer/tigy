@@ -193,6 +193,33 @@ describe('queryGallery', () => {
     ]);
   });
 
+  it('NSFW only: lists only NSFW pieces, together with the other filters', () => {
+    const rows = [
+      aRow('sfw', '2025-01-03', { tags: ['comic'] }),
+      aRow('nsfw-comic', '2025-01-02', { nsfw: true, tags: ['comic'] }),
+      aRow('nsfw-sticker', '2025-01-01', { nsfw: true, tags: ['sticker'] }),
+    ];
+    const listed = (fields: Partial<GalleryQuery>) =>
+      ids(queryGallery(rows, query(fields), { nsfw: true }).rows);
+    expect(listed({ isNsfwOnly: true })).toEqual([
+      'nsfw-comic',
+      'nsfw-sticker',
+    ]);
+    expect(listed({ isNsfwOnly: true, tags: ['comic'] })).toEqual([
+      'nsfw-comic',
+    ]);
+  });
+
+  it('NSFW only with the switch off: lists nothing', () => {
+    const rows = [
+      aRow('sfw', '2025-01-02'),
+      aRow('nsfw', '2025-01-01', { nsfw: true }),
+    ];
+    expect(
+      queryGallery(rows, query({ isNsfwOnly: true }), { nsfw: false }),
+    ).toEqual({ rows: [], hasMore: false });
+  });
+
   it('does not reorder the rows passed in', () => {
     const rows = days(3);
     queryGallery(rows, query(), { nsfw: false });

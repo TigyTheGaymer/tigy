@@ -21,6 +21,7 @@ const CHOICES: GalleryChoices = {
     { year: 2025, count: 3 },
     { year: 2024, count: 1 },
   ],
+  nsfwCount: 0,
 };
 
 const noNames = () => null;
